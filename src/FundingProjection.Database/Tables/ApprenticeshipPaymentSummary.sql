@@ -19,9 +19,10 @@
     [LastPaymentAmount]     DECIMAL(18,2)  NULL,
     [LastUpdatedDate]       DATETIME2      NOT NULL DEFAULT GETDATE(),
 
-    CONSTRAINT [PK_ApprenticeshipPaymentSummaries] PRIMARY KEY CLUSTERED ([ApprenticeshipId]),
+    CONSTRAINT [PK_ApprenticeshipPaymentSummaries] PRIMARY KEY NONCLUSTERED ([ApprenticeshipId]),
 )
 GO
 
-CREATE NONCLUSTERED INDEX [IX_ApprenticeshipPaymentSummaries_AccountId] ON [dbo].[ApprenticeshipPaymentSummaries] ([AccountId])
+-- Every read is for one account, so the rows are clustered by account to be read in a single range with no key lookups
+CREATE CLUSTERED INDEX [IX_ApprenticeshipPaymentSummaries_AccountId_EndDate] ON [dbo].[ApprenticeshipPaymentSummaries] ([AccountId], [EndDate])
 GO

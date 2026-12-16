@@ -61,6 +61,7 @@ public class ApprenticeshipPaymentSummariesRepository(IFundingProjectionDataCont
     public async Task<List<ApprenticeshipPaymentSummaryEntity>> GetApprenticeshipPaymentSummariesAsync(long accountId, CancellationToken cancellationToken)
     {
         return await context.ApprenticeshipPaymentSummaries
+            .AsNoTracking()
             .Where(x => x.AccountId == accountId)
             .ToListAsync(cancellationToken);
     }
@@ -71,6 +72,7 @@ public class ApprenticeshipPaymentSummariesRepository(IFundingProjectionDataCont
         var earliestEndDate = paymentPeriod.AddMonths(-2);
 
         return await context.ApprenticeshipPaymentSummaries
+            .AsNoTracking()
             .Where(x => x.AccountId == accountId
                         && x.TotalPaid < x.TotalCost
                         && x.EndDate >= earliestEndDate

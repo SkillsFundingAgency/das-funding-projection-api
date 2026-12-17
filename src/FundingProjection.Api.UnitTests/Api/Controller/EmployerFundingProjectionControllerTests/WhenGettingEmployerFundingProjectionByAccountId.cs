@@ -56,6 +56,7 @@ internal class WhenGettingEmployerFundingProjectionByAccountId
         result.Value.Should().NotBeNull();
         result.Value.AccountId.Should().Be(accountId);
         result.Value.LastSuccessfulImportDate.Should().Be(importJobState.LastSuccessfulImportDate);
+        result!.Value!.UpdatedDate.Should().Be(importJobState.UpdatedDate);
         result.Value.TotalEstimatedCommitedCost.Should().Be(0);
         result.Value.TotalEstimatedCommitedTransferCost.Should().Be(0);
         result.Value.Projections.Should().HaveCount(request.Months);
@@ -69,7 +70,6 @@ internal class WhenGettingEmployerFundingProjectionByAccountId
             x.LevyOutSummary.CommittedTransferOutFinalPaymentCost.Should().Be(0);
             x.LevyInSummary.LevyIn.Should().Be(0);
         });
-        result!.Value!.LastSuccessfulImportDate.Should().Be(importJobState.LastSuccessfulImportDate);
         eventService.Verify(x => x.HandleImportLearnersCost(importJobState.Id, accountId, importJobState.LastSuccessfulImportDate), Times.Once);
     }
 
@@ -529,6 +529,7 @@ internal class WhenGettingEmployerFundingProjectionByAccountId
         eventService.Verify(x => x.HandleImportLearnersCost(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<DateTime>()), Times.Never);
         importJobStateRepository.Verify(x => x.GetOrCreateJobState(It.IsAny<long>(), It.IsAny<JobName>(), It.IsAny<CancellationToken>()), Times.Never);
         result!.Value!.LastSuccessfulImportDate.Should().Be(importJobState.LastSuccessfulImportDate);
+        result!.Value!.UpdatedDate.Should().Be(importJobState.UpdatedDate);
     }
 
     [Test, RecursiveMoqAutoData]
@@ -562,6 +563,7 @@ internal class WhenGettingEmployerFundingProjectionByAccountId
 
         // assert
         result!.Value!.LastSuccessfulImportDate.Should().Be(DateTime.MinValue);
+        result!.Value!.UpdatedDate.Should().Be(DateTime.MinValue);
     }
 
     [Test, RecursiveMoqAutoData]

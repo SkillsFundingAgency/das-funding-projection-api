@@ -12,6 +12,7 @@ public class WhenCalculatingCopaymentWithOrdering: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x
                 .Provider(1)
@@ -46,6 +47,7 @@ public class WhenCalculatingCopaymentWithOrdering: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x
                 .Provider(1)
@@ -81,6 +83,7 @@ public class WhenCalculatingCopaymentWithOrdering: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x
                 .Provider(1)
@@ -115,6 +118,7 @@ public class WhenCalculatingCopaymentWithOrdering: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x
                 .Provider(1)
@@ -150,6 +154,7 @@ public class WhenCalculatingCopaymentWithOrdering: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x
                 .Provider(1)
@@ -185,6 +190,7 @@ public class WhenCalculatingCopaymentWithOrdering: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x
                 .Provider(1)

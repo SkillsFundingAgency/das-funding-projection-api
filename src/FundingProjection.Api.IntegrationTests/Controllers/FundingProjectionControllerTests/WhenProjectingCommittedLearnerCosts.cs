@@ -13,6 +13,7 @@ public class WhenProjectingCommittedLearnerCosts : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo: 1).Length(3).TotalCost(750)), 
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo: 0).Length(3).TotalCost(375)), 
@@ -39,6 +40,7 @@ public class WhenProjectingCommittedLearnerCosts : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo: 0).Length(3).TotalCost(750)), 
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo: 0).Length(3).TotalCost(375)), 
@@ -62,6 +64,7 @@ public class WhenProjectingCommittedLearnerCosts : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo: 6).Length(3).TotalCost(750)), 
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo: 6).Length(3).TotalCost(375)), 
@@ -85,6 +88,7 @@ public class WhenProjectingCommittedLearnerCosts : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId),
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo: 4).Stopped()), 
@@ -109,6 +113,7 @@ public class WhenProjectingCommittedLearnerCosts : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId),
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo: 4).TotalPaid(300m).LastPayment(100m, DateTime.UtcNow.ToPeriod()).Paused()), 

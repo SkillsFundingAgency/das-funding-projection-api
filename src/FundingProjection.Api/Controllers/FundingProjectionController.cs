@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SFA.DAS.FundingProjection.Api.Core;
 using SFA.DAS.FundingProjection.Api.Models;
 using SFA.DAS.FundingProjection.Api.Models.Requests;
@@ -33,6 +33,25 @@ public class FundingProjectionController(ILogger<FundingProjectionController> lo
     {
         logger.LogInformation("Funding Projection API: Received query to get projection by accountId : {Id}", accountId);
 
+        var job = request.TriggerRefresh
+            ? await importJobStateRepository.GetOrCreateJobState(accountId, JobName.ImportLearnersCost, token)
+            : await importJobStateRepository.GetJobState(accountId, JobName.ImportLearnersCost, token);
+
+        var lastSuccessfulImportDate = job?.LastSuccessfulImportDate ?? DateTime.MinValue;
+        var updatedDate = job?.UpdatedDate ?? DateTime.MinValue;
+
+        if (lastSuccessfulImportDate == DateTime.MinValue)
+        {
+            await TriggerRefreshIfRequested(eventService, request, job, accountId);
+
+            return TypedResults.Ok(new EstimatesTimeline
+            {
+                AccountId = accountId,
+                LastSuccessfulImportDate = lastSuccessfulImportDate,
+                UpdatedDate = updatedDate
+            });
+        }
+
         var startingPeriod = (request.StartPeriod ?? DateOnly.FromDateTime(DateTime.UtcNow)).ToPeriod();
         var apprenticeshipSummaries = await apprenticeshipSummariesRepository.GetApprenticeshipPaymentSummariesAsync(accountId, token);
         var requestedMonths = Math.Clamp(request.Months, 1, MaxProjectionMonths);
@@ -63,22 +82,10 @@ public class FundingProjectionController(ILogger<FundingProjectionController> lo
             ? new DateTime(firstCoinvestment.Year, firstCoinvestment.Month, 1)
             : null;
         timeline.Projections = [.. timeline.Projections.Take(requestedMonths)];
-        
-        if (request.TriggerRefresh)
-        {
-            var job = await importJobStateRepository.GetOrCreateJobState(accountId, JobName.ImportLearnersCost, token);
-            await eventService.HandleImportLearnersCost(job.Id, accountId, job.LastSuccessfulImportDate);
+        timeline.LastSuccessfulImportDate = lastSuccessfulImportDate;
+        timeline.UpdatedDate = updatedDate;
 
-            timeline.LastSuccessfulImportDate = job.LastSuccessfulImportDate;
-            timeline.UpdatedDate = job.UpdatedDate;
-        }
-        else
-        {
-            var job = await importJobStateRepository.GetJobState(accountId, JobName.ImportLearnersCost, token);
-
-            timeline.LastSuccessfulImportDate = job?.LastSuccessfulImportDate ?? DateTime.MinValue;
-            timeline.UpdatedDate = job?.UpdatedDate ?? DateTime.MinValue;
-        }
+        await TriggerRefreshIfRequested(eventService, request, job, accountId);
 
         return TypedResults.Ok(timeline);
     }
@@ -114,5 +121,13 @@ public class FundingProjectionController(ILogger<FundingProjectionController> lo
 
         var numberOfMonths = Math.Clamp(months, MinRequiredProjectionMonths, MaxProjectionMonths);
         return numberOfMonths;
+    }
+
+    private static async Task TriggerRefreshIfRequested(IEventService eventService, PostEmployerFundingProjectionRequest request, ImportJobStateEntity? job, long accountId)
+    {
+        if (request.TriggerRefresh && job is not null)
+        {
+            await eventService.HandleImportLearnersCost(job.Id, accountId, job.LastSuccessfulImportDate);
+        }
     }
 }

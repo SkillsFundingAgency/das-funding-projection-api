@@ -74,6 +74,149 @@ internal class WhenGettingEmployerFundingProjectionByAccountId
     }
 
     [Test, RecursiveMoqAutoData]
+    public async Task Then_An_Empty_Projection_Is_Returned_And_An_Import_Is_Triggered_When_No_Import_Has_Completed(
+        long accountId,
+        ImportJobStateEntity importJobState,
+        [Frozen] Mock<IApprenticeshipPaymentSummariesRepository> apprenticeshipSummariesRepository,
+        [Frozen] Mock<IImportJobStateRepository> importJobStateRepository,
+        [Frozen] Mock<IEventService> eventService,
+        [Frozen] Mock<ITimelineGenerator> timelineGenerator,
+        [Greedy] FundingProjectionController controller,
+        CancellationToken token)
+    {
+        // arrange
+        importJobState.JobState = JobState.Pending;
+        importJobState.LastSuccessfulImportDate = DateTime.MinValue;
+
+        importJobStateRepository
+            .Setup(x => x.GetOrCreateJobState(accountId, JobName.ImportLearnersCost, token))
+            .ReturnsAsync(importJobState);
+
+        var request = new PostEmployerFundingProjectionRequest
+        {
+            Months = 12,
+            CurrentLevyFunds = 1000,
+            HistoricLevyIn = []
+        };
+
+        // act
+        var result = await controller.PostEmployerFundingProjection(
+            apprenticeshipSummariesRepository.Object,
+            importJobStateRepository.Object,
+            eventService.Object,
+            timelineGenerator.Object,
+            accountId,
+            request,
+            token) as Ok<EstimatesTimeline>;
+
+        // assert
+        result.Should().NotBeNull();
+        result!.Value.Should().NotBeNull();
+        result.Value!.AccountId.Should().Be(accountId);
+        result.Value.Projections.Should().BeEmpty();
+        result.Value.TotalEstimatedCommitedCost.Should().Be(0);
+        result.Value.TotalEstimatedCommitedTransferCost.Should().Be(0);
+        result.Value.DateEstimateEntersCoinvestment.Should().BeNull();
+        result.Value.LastSuccessfulImportDate.Should().Be(DateTime.MinValue);
+        result.Value.UpdatedDate.Should().Be(importJobState.UpdatedDate);
+        eventService.Verify(x => x.HandleImportLearnersCost(importJobState.Id, accountId, DateTime.MinValue), Times.Once);
+        timelineGenerator.Verify(x => x.Create(It.IsAny<TimelineData>()), Times.Never);
+        apprenticeshipSummariesRepository.Verify(x => x.GetApprenticeshipPaymentSummariesAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test, RecursiveMoqAutoData]
+    public async Task Then_An_Empty_Projection_Is_Returned_When_There_Is_No_Job_State_And_Refresh_Is_Not_Requested(
+        long accountId,
+        [Frozen] Mock<IApprenticeshipPaymentSummariesRepository> apprenticeshipSummariesRepository,
+        [Frozen] Mock<IImportJobStateRepository> importJobStateRepository,
+        [Frozen] Mock<IEventService> eventService,
+        [Frozen] Mock<ITimelineGenerator> timelineGenerator,
+        [Greedy] FundingProjectionController controller,
+        CancellationToken token)
+    {
+        // arrange
+        importJobStateRepository
+            .Setup(x => x.GetJobState(accountId, JobName.ImportLearnersCost, token))
+            .ReturnsAsync((ImportJobStateEntity?)null);
+
+        var request = new PostEmployerFundingProjectionRequest
+        {
+            Months = 12,
+            CurrentLevyFunds = 1000,
+            HistoricLevyIn = [],
+            TriggerRefresh = false
+        };
+
+        // act
+        var result = await controller.PostEmployerFundingProjection(
+            apprenticeshipSummariesRepository.Object,
+            importJobStateRepository.Object,
+            eventService.Object,
+            timelineGenerator.Object,
+            accountId,
+            request,
+            token) as Ok<EstimatesTimeline>;
+
+        // assert
+        result.Should().NotBeNull();
+        result!.Value.Should().NotBeNull();
+        result.Value!.AccountId.Should().Be(accountId);
+        result.Value.Projections.Should().BeEmpty();
+        result.Value.LastSuccessfulImportDate.Should().Be(DateTime.MinValue);
+        result.Value.UpdatedDate.Should().Be(DateTime.MinValue);
+        eventService.Verify(x => x.HandleImportLearnersCost(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<DateTime>()), Times.Never);
+        importJobStateRepository.Verify(x => x.GetOrCreateJobState(It.IsAny<long>(), It.IsAny<JobName>(), It.IsAny<CancellationToken>()), Times.Never);
+        timelineGenerator.Verify(x => x.Create(It.IsAny<TimelineData>()), Times.Never);
+    }
+
+    [Test, RecursiveMoqAutoData]
+    public async Task Then_The_Projection_Is_Returned_When_A_Reimport_Is_Pending_After_A_Previous_Successful_Import(
+        long accountId,
+        ImportJobStateEntity importJobState,
+        [Frozen] Mock<IApprenticeshipPaymentSummariesRepository> apprenticeshipSummariesRepository,
+        [Frozen] Mock<IImportJobStateRepository> importJobStateRepository,
+        [Frozen] Mock<IEventService> eventService,
+        [Greedy] FundingProjectionController controller,
+        CancellationToken token)
+    {
+        // arrange
+        importJobState.JobState = JobState.Pending;
+        importJobState.LastSuccessfulImportDate = DateTime.UtcNow.AddDays(-1);
+
+        apprenticeshipSummariesRepository
+            .Setup(x => x.GetApprenticeshipPaymentSummariesAsync(accountId, token))
+            .ReturnsAsync([]);
+
+        importJobStateRepository
+            .Setup(x => x.GetJobState(accountId, JobName.ImportLearnersCost, token))
+            .ReturnsAsync(importJobState);
+
+        var request = new PostEmployerFundingProjectionRequest
+        {
+            Months = 12,
+            HistoricLevyIn = [],
+            TriggerRefresh = false
+        };
+
+        // act
+        var result = await controller.PostEmployerFundingProjection(
+            apprenticeshipSummariesRepository.Object,
+            importJobStateRepository.Object,
+            eventService.Object,
+            new TimelineGenerator(new ExpiredFunds(), new CoInvestmentEstimator(new ApprenticeshipOrderingStrategy())),
+            accountId,
+            request,
+            token) as Ok<EstimatesTimeline>;
+
+        // assert
+        result.Should().NotBeNull();
+        result!.Value.Should().NotBeNull();
+        result.Value!.Projections.Should().HaveCount(request.Months);
+        result.Value.LastSuccessfulImportDate.Should().Be(importJobState.LastSuccessfulImportDate);
+        result.Value.UpdatedDate.Should().Be(importJobState.UpdatedDate);
+    }
+
+    [Test, RecursiveMoqAutoData]
     public async Task Then_Transfer_Costs_Are_Projected_Separately_From_Committed_Learner_Costs_And_Balance_Does_Not_Go_Below_Zero(
         long accountId,
         ImportJobStateEntity importJobState,
@@ -533,37 +676,48 @@ internal class WhenGettingEmployerFundingProjectionByAccountId
     }
 
     [Test, RecursiveMoqAutoData]
-    public async Task Then_The_Last_Successful_Import_Date_Is_The_Minimum_When_There_Is_No_Job_And_A_Refresh_Is_Not_Requested(
+    public async Task Then_The_Import_Is_Triggered_After_The_Projection_Has_Been_Generated(
         long accountId,
+        ImportJobStateEntity importJobState,
         [Frozen] Mock<IApprenticeshipPaymentSummariesRepository> apprenticeshipSummariesRepository,
         [Frozen] Mock<IImportJobStateRepository> importJobStateRepository,
         [Frozen] Mock<IEventService> eventService,
+        [Frozen] Mock<ITimelineGenerator> timelineGenerator,
         [Greedy] FundingProjectionController controller,
         CancellationToken token)
     {
         // arrange
+        var calls = new List<string>();
+
         apprenticeshipSummariesRepository
             .Setup(x => x.GetApprenticeshipPaymentSummariesAsync(accountId, token))
             .ReturnsAsync([]);
         importJobStateRepository
-            .Setup(x => x.GetJobState(accountId, JobName.ImportLearnersCost, token))
-            .ReturnsAsync((ImportJobStateEntity?)null);
+            .Setup(x => x.GetOrCreateJobState(accountId, JobName.ImportLearnersCost, token))
+            .ReturnsAsync(importJobState);
+        timelineGenerator
+            .Setup(x => x.Create(It.IsAny<TimelineData>()))
+            .Callback(() => calls.Add(nameof(ITimelineGenerator.Create)))
+            .Returns(new EstimatesTimeline { AccountId = accountId });
+        eventService
+            .Setup(x => x.HandleImportLearnersCost(importJobState.Id, accountId, importJobState.LastSuccessfulImportDate))
+            .Callback(() => calls.Add(nameof(IEventService.HandleImportLearnersCost)))
+            .Returns(Task.CompletedTask);
 
-        var request = new PostEmployerFundingProjectionRequest { HistoricLevyIn = [], TriggerRefresh = false };
+        var request = new PostEmployerFundingProjectionRequest { HistoricLevyIn = [], TriggerRefresh = true };
 
         // act
-        var result = await controller.PostEmployerFundingProjection(
+        await controller.PostEmployerFundingProjection(
             apprenticeshipSummariesRepository.Object,
             importJobStateRepository.Object,
             eventService.Object,
-            new TimelineGenerator(new ExpiredFunds(), new CoInvestmentEstimator(new ApprenticeshipOrderingStrategy())),
+            timelineGenerator.Object,
             accountId,
             request,
-            token) as Ok<EstimatesTimeline>;
+            token);
 
         // assert
-        result!.Value!.LastSuccessfulImportDate.Should().Be(DateTime.MinValue);
-        result!.Value!.UpdatedDate.Should().Be(DateTime.MinValue);
+        calls.Should().Equal(nameof(ITimelineGenerator.Create), nameof(IEventService.HandleImportLearnersCost));
     }
 
     [Test, RecursiveMoqAutoData]

@@ -13,6 +13,7 @@ public class WhenProjectingCommitmentsInArrears : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         var entity = ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo: 0).Length(3).TotalCost(375));
         await DbData.AddAsync(entity);
         
@@ -35,6 +36,7 @@ public class WhenProjectingCommitmentsInArrears : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         var entity = ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x
             .Started(monthsAgo: 3).Length(3).TotalCost(375).TotalPaid(375).LastPayment(175m, DateTime.UtcNow.ToPeriod()));
         await DbData.AddAsync(entity);

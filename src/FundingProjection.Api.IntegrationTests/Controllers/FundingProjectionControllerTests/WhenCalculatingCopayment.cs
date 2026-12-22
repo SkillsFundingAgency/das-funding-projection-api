@@ -14,6 +14,7 @@ public class WhenCalculatingCopayment: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Length(3).TotalCost(375).Age(25))
         ]);
@@ -37,6 +38,7 @@ public class WhenCalculatingCopayment: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Length(3).TotalCost(375).Age(25))
         ]);
@@ -60,6 +62,7 @@ public class WhenCalculatingCopayment: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Length(3).TotalCost(375).Age(25)),
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.StartsIn(months: 4).Length(3).TotalCost(375).Age(25))
@@ -94,6 +97,7 @@ public class WhenCalculatingCopayment: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             // transferred must have a different rate than the other records 
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Start(new DateOnly(2026, 8, 1)).Age(25)),
@@ -118,6 +122,7 @@ public class WhenCalculatingCopayment: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Start(new DateOnly(2019, 4, 1))),
         ]);
@@ -138,6 +143,7 @@ public class WhenCalculatingCopayment: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Start(new DateOnly(2019, 3, 31))),
         ]);
@@ -158,6 +164,7 @@ public class WhenCalculatingCopayment: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Start(new DateOnly(2026, 8, 1)).Age(25)),
         ]);
@@ -178,6 +185,7 @@ public class WhenCalculatingCopayment: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Start(new DateOnly(2026, 8, 1)).Age(24)),
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Start(new DateOnly(2026, 8, 1)).Age(16)),

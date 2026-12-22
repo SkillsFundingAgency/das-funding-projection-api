@@ -16,6 +16,7 @@ public class WhenProjecting: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             // not transferred
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => // 1. completed long ago - should not be included

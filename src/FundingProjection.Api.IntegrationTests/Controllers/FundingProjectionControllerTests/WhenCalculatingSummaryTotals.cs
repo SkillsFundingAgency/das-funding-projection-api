@@ -28,6 +28,7 @@ public class WhenCalculatingSummaryTotals: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo).TotalPaid(totalPaid)),
         ]);
@@ -52,6 +53,7 @@ public class WhenCalculatingSummaryTotals: SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         await DbData.AddManyAsync([
             ApprenticeshipPaymentSummaryEntity.Create(accountId, x => x.Started(monthsAgo).TotalPaid(totalPaid).Transferred()),
         ]);

@@ -12,6 +12,7 @@ public class WhenProjectingUsingHistoricLevyData : SqlBaseFixture
     {
         // act
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         var response = await Client.PostAsJsonAsync(ProjectionUrl.Create(accountId), ProjectionRequest.Create(6, 0, []));
         var timeline = await response.ReadContentAsAsync<EstimatesTimeline>();
 
@@ -39,6 +40,7 @@ public class WhenProjectingUsingHistoricLevyData : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         var request = ProjectionRequest.Create(12);
         
         // act
@@ -64,6 +66,7 @@ public class WhenProjectingUsingHistoricLevyData : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         var request = ProjectionRequest.Create(36);
         
         // act
@@ -91,6 +94,7 @@ public class WhenProjectingUsingHistoricLevyData : SqlBaseFixture
     {
         // arrange
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         var request = ProjectionRequest.Create(9, 1000m, HistoricLevy.Generate(includeCurrentMonth: true));
         var latestLevyIn = request.HistoricLevyIn.MaxBy(x => x.Period)!;
         

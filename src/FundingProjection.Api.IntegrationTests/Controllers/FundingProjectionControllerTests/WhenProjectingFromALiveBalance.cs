@@ -12,6 +12,7 @@ public class WhenProjectingFromALiveBalance : SqlBaseFixture
     {
         // arrange - the current balance already includes this month's 1000 levy
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         var request = new PostEmployerFundingProjectionRequest
         {
             Months = 1,
@@ -34,6 +35,7 @@ public class WhenProjectingFromALiveBalance : SqlBaseFixture
     {
         // arrange - this month's levy has not come in, so last year's is used as the estimate
         var accountId = AccountIdGenerator.Next();
+        await DbData.AddCompletedImportAsync(accountId);
         var request = new PostEmployerFundingProjectionRequest
         {
             Months = 1,

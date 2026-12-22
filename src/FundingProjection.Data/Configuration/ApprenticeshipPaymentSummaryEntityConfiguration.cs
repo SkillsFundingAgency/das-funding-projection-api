@@ -10,7 +10,7 @@ public class ApprenticeshipPaymentSummaryEntityConfiguration: IEntityTypeConfigu
     public void Configure(EntityTypeBuilder<ApprenticeshipPaymentSummaryEntity> builder)
     {
         builder.ToTable("ApprenticeshipPaymentSummaries", "dbo");
-        builder.HasKey(x => x.ApprenticeshipId);
+        builder.HasKey(x => x.ApprenticeshipId).IsClustered(false);
 
         builder.Property(x => x.ApprenticeshipId)
             .HasColumnName("ApprenticeshipId")
@@ -100,8 +100,9 @@ public class ApprenticeshipPaymentSummaryEntityConfiguration: IEntityTypeConfigu
             .HasColumnType("DATETIME")
             .IsRequired(false);
         
-        // Non-clustered index
-        builder.HasIndex(x => x.AccountId)
-            .HasDatabaseName("IX_ApprenticeshipPaymentSummary_AccountId");
+        // Clustered index
+        builder.HasIndex(x => new { x.AccountId, x.EndDate })
+            .IsClustered()
+            .HasDatabaseName("IX_ApprenticeshipPaymentSummaries_AccountId_EndDate");
     }
 }

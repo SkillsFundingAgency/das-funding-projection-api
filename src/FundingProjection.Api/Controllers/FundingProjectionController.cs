@@ -70,12 +70,14 @@ public class FundingProjectionController(ILogger<FundingProjectionController> lo
             await eventService.HandleImportLearnersCost(job.Id, accountId, job.LastSuccessfulImportDate);
 
             timeline.LastSuccessfulImportDate = job.LastSuccessfulImportDate;
+            timeline.UpdatedDate = job.UpdatedDate;
         }
         else
         {
             var job = await importJobStateRepository.GetJobState(accountId, JobName.ImportLearnersCost, token);
 
             timeline.LastSuccessfulImportDate = job?.LastSuccessfulImportDate ?? DateTime.MinValue;
+            timeline.UpdatedDate = job?.UpdatedDate ?? DateTime.MinValue;
         }
 
         return TypedResults.Ok(timeline);
